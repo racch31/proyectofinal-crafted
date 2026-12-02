@@ -87,7 +87,90 @@ function unidad_ingrediente(array $ing): array {
 function product_image(array $p): string {
     $foto = (string)($p['foto'] ?? '');
     // Solo rutas internas generadas o subidas: evita esquemas peligrosos o rutas externas.
-    return preg_match('~^(assets/img/[a-z0-9_\-]+\.svg|uploads/[a-z0-9_\-]+\.(jpg|jpeg|png|webp))$~i', $foto) ? $foto : 'assets/img/producto.svg';
+    if (!preg_match('~^(assets/img/[a-z0-9_\-]+\.(svg|webp)|uploads/[a-z0-9_\-]+\.(jpg|jpeg|png|webp))$~i', $foto)) return 'assets/img/producto.svg';
+    // Compatibilidad: una base de datos creada antes de las fotos nuevas todavía guarda la ilustración
+    // .svg; si ya existe la foto .webp con el mismo nombre, se muestra la foto.
+    if (strtolower(substr($foto, -4)) === '.svg') {
+        $webp = substr($foto, 0, -4) . '.webp';
+        if (is_file(__DIR__ . '/' . $webp)) return $webp;
+    }
+    return $foto;
+}
+
+/** Los ingredientes del configurador usan la foto de su producto del catálogo. */
+const FOTOS_INGREDIENTE = [
+    'Proteína de suero (Whey)' => 'assets/img/product_01.webp',
+    'Aislado de suero' => 'assets/img/product_02.webp',
+    'Proteína de chícharo' => 'assets/img/product_03.webp',
+    'Proteína de arroz' => 'assets/img/product_04.webp',
+    'Proteína de soya' => 'assets/img/product_05.webp',
+    'Mezcla vegetal' => 'assets/img/product_06.webp',
+    'Chocolate' => 'assets/img/product_07.webp',
+    'Plátano' => 'assets/img/product_10.webp',
+    'Café' => 'assets/img/product_11.webp',
+    'Canela' => 'assets/img/product_12.webp',
+    'Cacao intenso' => 'assets/img/product_13.webp',
+    'Creatina monohidratada' => 'assets/img/product_15.webp',
+    'Vitamina B12' => 'assets/img/product_16.webp',
+    'Vitamina C' => 'assets/img/product_17.webp',
+    'Vitamina D3' => 'assets/img/product_18.webp',
+    'Magnesio' => 'assets/img/product_19.webp',
+    'Zinc' => 'assets/img/product_20.webp',
+];
+function ingredient_image(array $ing): string {
+    $foto = FOTOS_INGREDIENTE[$ing['nombre'] ?? ''] ?? '';
+    return $foto !== '' && is_file(__DIR__ . '/' . $foto) ? $foto : product_image($ing);
+}
+
+/** Objetivos del cuestionario y su nombre para mostrar. */
+const OBJETIVOS_CUESTIONARIO = [
+    'masa' => 'Masa muscular', 'rendimiento' => 'Rendimiento físico', 'energia' => 'Energía',
+    'sueno' => 'Sueño', 'digestion' => 'Digestión', 'bienestar' => 'Bienestar general',
+];
+/**
+ * Complementos que el configurador ofrece según los objetivos marcados en el cuestionario.
+ * Para cambiar qué complemento corresponde a cada objetivo basta con editar esta lista.
+ * Son reglas de demostración del prototipo, no una recomendación médica.
+ */
+const SUPLEMENTOS_POR_OBJETIVO = [
+    'masa'        => ['Creatina monohidratada', 'Magnesio', 'Zinc', 'Vitamina D3'],
+    'rendimiento' => ['Creatina monohidratada', 'Magnesio', 'Vitamina B12', 'Maca en polvo', 'Cacao natural'],
+    'energia'     => ['Vitamina B12', 'Vitamina C', 'Matcha', 'Maca en polvo', 'Cacao natural', 'Espirulina'],
+    'sueno'       => ['Magnesio'],
+    'digestion'   => ['Espirulina', 'Vitamina C'],
+    'bienestar'   => ['Vitamina C', 'Vitamina D3', 'Zinc', 'Magnesio', 'Vitamina B12', 'Espirulina'],
+];
+/** Con el objetivo "Sueño" no se ofrecen complementos con cafeína. */
+const SUPLEMENTOS_CON_CAFEINA = ['Matcha'];
+const BASES_CON_LECHE = ['Proteína de suero (Whey)', 'Aislado de suero'];
+
+/**
+ * Restricciones del configurador según el cuestionario del usuario.
+ * - respondido: si el usuario ya contestó el cuestionario.
+ * - objetivos: claves de los objetivos que marcó (sin objetivos se toma "bienestar").
+ * - suplementos: nombre del complemento permitido => lista de objetivos que lo justifican.
+ * - bases_bloqueadas: nombre de la base => motivo por el que no puede elegirla.
+ */
+function restricciones_cuestionario(int $usuarioId): array {
+    $r = ['respondido' => false, 'objetivos' => [], 'suplementos' => [], 'bases_bloqueadas' => []];
+    $perfil = q('SELECT * FROM perfiles WHERE usuario_id=?', [$usuarioId])->fetch();
+    if (!$perfil) return $r;
+    $r['respondido'] = true;
+    $objetivos = q('SELECT objetivo FROM objetivos_usuarios WHERE usuario_id=? ORDER BY objetivo', [$usuarioId])->fetchAll(PDO::FETCH_COLUMN);
+    $r['objetivos'] = $objetivos ?: ['bienestar'];
+    foreach ($r['objetivos'] as $objetivo) {
+        foreach (SUPLEMENTOS_POR_OBJETIVO[$objetivo] ?? [] as $nombre) $r['suplementos'][$nombre][] = OBJETIVOS_CUESTIONARIO[$objetivo];
+    }
+    if (in_array('sueno', $r['objetivos'], true)) {
+        foreach (SUPLEMENTOS_CON_CAFEINA as $nombre) unset($r['suplementos'][$nombre]);
+    }
+    $alergias = mb_strtolower((string)$perfil['alergias']);
+    foreach (BASES_CON_LECHE as $nombre) {
+        if ($perfil['alimentacion'] === 'vegana') $r['bases_bloqueadas'][$nombre] = 'Tu perfil indica alimentación vegana. Elige una base vegetal.';
+        elseif (str_contains($alergias, 'leche') || str_contains($alergias, 'lácte')) $r['bases_bloqueadas'][$nombre] = 'Tu perfil registra alergia a leche; selecciona una base sin leche.';
+    }
+    if (str_contains($alergias, 'soya')) $r['bases_bloqueadas']['Proteína de soya'] = 'Tu perfil registra alergia a soya; selecciona otra base.';
+    return $r;
 }
 function post_str(string $key, int $limit=255): string { return mb_substr(trim((string)($_POST[$key] ?? '')), 0, $limit); }
 function render_header(string $title = ''): void {

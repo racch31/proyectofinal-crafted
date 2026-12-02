@@ -68,13 +68,11 @@ try {
             $sabor=q("SELECT * FROM ingredientes WHERE id=? AND categoria='sabor' AND activo=1",[$saborId])->fetch();
             $pack=q('SELECT * FROM presentaciones WHERE id=? AND activo=1',[$packId])->fetch();
             if(!$base || !$sabor || !$pack || mb_strlen($name)<2) throw new DomainException('Selecciona una base, un sabor y una presentación válidos.');
-            $profile=q('SELECT * FROM perfiles WHERE usuario_id=?',[$u['id']])->fetch();
-            if($profile) {
-                if($profile['alimentacion']==='vegana' && in_array($base['nombre'],['Proteína de suero (Whey)','Aislado de suero'],true)) throw new DomainException('Tu perfil indica alimentación vegana. Elige una base vegetal.');
-                $allergies=mb_strtolower($profile['alergias']);
-                if((str_contains($allergies,'leche')||str_contains($allergies,'lácte')) && in_array($base['nombre'],['Proteína de suero (Whey)','Aislado de suero'],true)) throw new DomainException('Tu perfil registra alergia a leche; selecciona una base sin leche.');
-                if(str_contains($allergies,'soya') && $base['nombre']==='Proteína de soya') throw new DomainException('Tu perfil registra alergia a soya; selecciona otra base.');
-            }
+            // Restricciones que salen del cuestionario: bases no compatibles y complementos permitidos.
+            $restr=restricciones_cuestionario((int)$u['id']);
+            if(isset($restr['bases_bloqueadas'][$base['nombre']])) throw new DomainException($restr['bases_bloqueadas'][$base['nombre']]);
+            // Complementos y fibra son opcionales: "sin complementos" o "sin fibra" descarta ese grupo completo.
+            $sinGrupo=['suplemento'=>($_POST['usar_complementos']??'1')==='0','fibra'=>($_POST['usar_fibra']??'1')==='0'];
             $extraPost=(array)($_POST['extras']??[]);$extraKeys=array_keys($extraPost);foreach($extraKeys as $k) if(!ctype_digit((string)$k)) throw new DomainException('Ingrediente inválido.');
             $extraList=q("SELECT * FROM ingredientes WHERE categoria IN ('suplemento','fibra') AND activo=1")->fetchAll();
             $lookup=[];foreach($extraList as $ing) $lookup[(int)$ing['id']]=$ing;
@@ -83,7 +81,11 @@ try {
                 // El formulario envía la cantidad en la unidad del ingrediente (g, mg o µg); aquí se convierte a gramos.
                 $ing=$lookup[$id];$un=unidad_ingrediente($ing);$capturado=(float)$val;
                 if(!is_finite($capturado)||$capturado<0) throw new DomainException('Cantidad no válida para '.$ing['nombre'].'.');
-                $v=round($capturado*$un['factor'],8);if($v===0.0) continue;
+                $v=round($capturado*$un['factor'],8);if($v===0.0 || $sinGrupo[$ing['categoria']]) continue;
+                if($ing['categoria']==='suplemento') {
+                    if(!$restr['respondido']) throw new DomainException('Responde el cuestionario para poder agregar complementos.');
+                    if(!isset($restr['suplementos'][$ing['nombre']])) throw new DomainException($ing['nombre'].' no está disponible para los objetivos de tu cuestionario.');
+                }
                 $min=(float)$ing['minimo_g'];$max=(float)$ing['maximo_g'];
                 if($v+0.0000000001<$min || $v>$max+0.0000000001) throw new DomainException('La cantidad de '.$ing['nombre'].' debe estar entre '.num_limpio($un['min']).' y '.num_limpio($un['max']).' '.$un['unidad'].' por porción.');
                 if($pack['formato']==='barrita' && !$ing['admite_barrita']) throw new DomainException('Un ingrediente no admite formato barrita.');

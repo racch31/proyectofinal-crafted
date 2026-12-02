@@ -24,6 +24,23 @@ El sitio usa como plantilla **Bootstrap 5.3.9** (cargado por CDN) con un tema pr
 - **Dónde está:** el encabezado y el pie se generan en `lib.php` (`render_header` y `render_footer`), así que todas las secciones comparten el mismo diseño.
 - **Vista previa:** `vista_previa.html` muestra la plantilla sin necesidad de servidor ni base de datos.
 
+## Configurador y cuestionario
+
+En **Crea tu proteína** son obligatorios la base, el sabor y la presentación; los complementos y la fibra son opcionales y cada uno tiene la opción "Sin complementos" / "Sin fibra". Antes de guardar, **Ver mi lista final** muestra todos los ingredientes con su cantidad, el peso por porción y el precio estimado.
+
+Los complementos se restringen según el cuestionario inicial:
+
+- Solo se ofrecen los complementos que corresponden a los objetivos marcados. La relación objetivo → complementos está en `SUPLEMENTOS_POR_OBJETIVO`, en `lib.php`.
+- Con el objetivo "Sueño" no se ofrecen complementos con cafeína.
+- Sin cuestionario contestado no se ofrecen complementos (la fórmula se puede crear sin ellos).
+- Las bases con leche se deshabilitan para alimentación vegana o alergia a la leche, y la de soya para alergia a la soya.
+
+Las mismas reglas se validan en el servidor al guardar la fórmula.
+
+## Fotos de productos
+
+Las fotos están en `assets/img/product_NN.webp` (1200 × 900, fondo blanco). Los productos sin foto propia conservan su ilustración `.svg`. Si la base de datos se creó antes de agregar las fotos, el sitio las muestra de todos modos; para dejar también actualizada la columna `foto`, importa `sql/actualiza_imagenes.sql` en phpMyAdmin.
+
 ## Ejecución con Docker
 
 Requisito: Docker Desktop instalado y abierto. Desde la carpeta del proyecto:
