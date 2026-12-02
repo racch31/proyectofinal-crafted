@@ -23,9 +23,11 @@ sups=[
 ]
 fibras=[
 ('Inulina',.45,.5,4,1),('Psyllium',.48,.5,4,1),('Fibra de avena',.29,.5,5,1),('Fibra de acacia',.47,.5,4,1),('Linaza molida',.24,.5,5,1),('Chía molida',.38,.5,5,1),('Fibra de manzana',.38,.5,4,1)]
-pres=[('Polvo · 15 porciones','polvo',15,90,'Bolsa resellable; 15 porciones de demostración'),('Polvo · 30 porciones','polvo',30,150,'Bolsa resellable; 30 porciones de demostración'),('Barritas · 6 piezas','barrita',6,130,'Caja con seis barritas de demostración'),('Barritas · 12 piezas','barrita',12,230,'Caja con doce barritas de demostración')]
+pres=[('Polvo · 15 porciones','polvo',15,90,'Bolsa resellable; 15 porciones de demostración'),('Polvo · 30 porciones','polvo',30,150,'Bolsa resellable; 30 porciones de demostración'),('Barritas · 15 piezas','barrita',15,280,'Caja con quince barritas de demostración'),('Barritas · 30 piezas','barrita',30,530,'Caja con treinta barritas de demostración')]
+# Productos que ya tienen foto propia (assets/img/product_NN.webp); el resto usa su ilustración .svg.
+CON_FOTO={1,2,3,4,5,6,7,10,11,12,13,15,16,17,18,19,20,32,33,34,35}
 def quote(s): return "'"+str(s).replace("'","''")+"'"
-seed=['USE crafted;','-- Datos demostrativos, precios e inventarios ficticios.','-- IMPORTANTE: ninguna certificación orgánica es afirmada sin evidencia.']
+seed=['SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;','USE crafted;','-- Datos demostrativos, precios e inventarios ficticios.','-- IMPORTANTE: ninguna certificación orgánica es afirmada sin evidencia.']
 for i,(name,desc,origin,cost,grams,bar,allergen) in enumerate(base):
  img='assets/img/base.svg';
  seed.append(f"INSERT INTO ingredientes(nombre,categoria,descripcion,beneficios,origen,fabricante,foto,organico_certificado,alergenos,precio_por_gramo,stock_gramos,minimo_g,maximo_g,admite_barrita) VALUES({quote(name)},'base',{quote(desc)},'Contribuye a la ingesta diaria de proteína',{quote(origin)},'Proveedor demostrativo',{quote(img)},0,{quote(allergen)},{cost},45000,{grams},{grams},{bar});")
@@ -42,11 +44,11 @@ products=[]
 for i,(name,desc,origin,cost,_,_,_) in enumerate(base): products.append((f'Kit {name}', f'Kit demostrativo: {desc}. Ingredientes y existencia sujetos a disponibilidad.', 'base',299+i*29, 30+i*2,origin))
 for i,(name,cost) in enumerate(sabores): products.append((f'Sabor {name} · pack',f'Complemento de sabor {name.lower()} para recetas de proteína; producto ilustrativo.','sabor',99+i*8,35+i*2,'México'))
 for i,(name,desc,cost,mini,maxi,bar) in enumerate(sups): products.append((f'Complemento {name}',f'{desc}. Producto educativo de demostración.','suplemento',149+i*13,25+i*2,'Por verificar'))
-for i,(name,cost,mini,maxi,bar) in enumerate(fibras): products.append((f'Fibra {name}',f'Fuente de fibra: {name}. Producto educativo de demostración.','fibra',115+i*11,42+i,'Por verificar'))
+for i,(name,cost,mini,maxi,bar) in enumerate(fibras): products.append((name if name.startswith('Fibra ') else f'Fibra {name}',f'Fuente de fibra: {name}. Producto educativo de demostración.','fibra',115+i*11,42+i,'Por verificar'))
 for i,(name,fmt,qty,price,desc) in enumerate(pres): products.append((f'Pack {name}',f'{desc}. Presentación ilustrativa para catálogo.','pack',price+110,26+i*3,'México'))
 assert len(products)==35
 for i,(name,desc,cat,price,stock,origin) in enumerate(products,1):
- seed.append('INSERT INTO productos(nombre,descripcion,foto,precio,cantidad_almacen,fabricante,origen,categoria,activo) VALUES('+','.join(map(quote,[name,desc,f'assets/img/product_{i:02d}.svg']))+f",{price},{stock},'crafted (demo)',{quote(origin)},{quote(cat)},1);")
+ seed.append('INSERT INTO productos(nombre,descripcion,foto,precio,cantidad_almacen,fabricante,origen,categoria,activo) VALUES('+','.join(map(quote,[name,desc,f"assets/img/product_{i:02d}.{'webp' if i in CON_FOTO else 'svg'}"]))+f",{price},{stock},'crafted (demo)',{quote(origin)},{quote(cat)},1);")
 seed.append('-- Total: 31 ingredientes + 4 presentaciones = 35 opciones. Productos en stock: 35.')
 (P/'sql'/'seed.sql').write_text('\n'.join(seed)+'\n',encoding='utf8')
 print('Products',len(products),'Ingredients',len(base)+len(sabores)+len(sups)+len(fibras))

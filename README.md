@@ -39,7 +39,7 @@ Las mismas reglas se validan en el servidor al guardar la fórmula.
 
 ## Fotos de productos
 
-Las fotos están en `assets/img/product_NN.webp` (1200 × 900, fondo blanco). Los productos sin foto propia conservan su ilustración `.svg`. Si la base de datos se creó antes de agregar las fotos, el sitio las muestra de todos modos; para dejar también actualizada la columna `foto`, importa `sql/actualiza_imagenes.sql` en phpMyAdmin.
+Las fotos están en `assets/img/product_NN.webp` (1200 × 900, fondo blanco). Los productos sin foto propia conservan su ilustración `.svg`. Si la base de datos se creó antes de agregar las fotos, el sitio las muestra de todos modos; para dejar también actualizada la columna `foto`, importa `sql/actualiza_catalogo.sql` en phpMyAdmin. Ese mismo archivo corrige los nombres de tres fibras y cambia las cajas de barritas a 15 y 30 piezas en una base ya creada.
 
 ## Ejecución con Docker
 
