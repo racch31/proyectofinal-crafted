@@ -156,3 +156,13 @@ crafted/
 ## Compatibilidad
 
 Preparado para MySQL 8+ / MariaDB moderno, PHP 8.1+ y Bootstrap 5.3.9. En el entorno de generación del proyecto no se dispone de un driver PDO MySQL, por lo que **se validó la sintaxis PHP y la consistencia de archivos/datos, pero no se ejecutó una prueba integrada con MySQL**. La instalación local permitirá completar las pruebas de los escenarios documentados.
+
+## Créditos y uso de inteligencia artificial
+
+Proyecto de **Racchel Canseco Colin** para la materia Programación para Internet. En su desarrollo se usaron estas herramientas y referencias:
+
+- **Claude (Anthropic):** asistente de inteligencia artificial que apoyó en el diseño de la interfaz (tema *crafted* sobre Bootstrap) y en el código: corrección de errores (validación del registro, cantidades de los complementos, vista en celular) e implementación de funciones como el configurador con las restricciones del cuestionario, el carrito y la finalización de la compra. También apoyó en las pruebas del sitio y en la redacción de la documentación.
+- **DESIGN.md:** referencia en la que se inspiró el diseño visual del sitio (colores, tipografía y componentes).
+- **ChatGPT (OpenAI):** generó las fotografías de producto con la etiqueta de la marca *crafted* (`assets/img/product_*.webp`).
+
+El concepto de la marca, el catálogo, las reglas del configurador y la selección de imágenes son decisiones de la autora.
