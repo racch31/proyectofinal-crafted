@@ -165,4 +165,3 @@ Proyecto de **Racchel Canseco Colin** para la materia Programación para Interne
 - **DESIGN.md:** referencia en la que se inspiró el diseño visual del sitio (colores, tipografía y componentes).
 - **ChatGPT (OpenAI):** generó las fotografías de producto con la etiqueta de la marca *crafted* (`assets/img/product_*.webp`).
 
-El concepto de la marca, el catálogo, las reglas del configurador y la selección de imágenes son decisiones de la autora.
